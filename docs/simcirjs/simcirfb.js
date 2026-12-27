@@ -1,6 +1,14 @@
 
 $(function() {
 
+  // Settings of the firebase project.
+  // Copy apiKey and authDomain from "Project settings" in the firebase console.
+  var firebaseConfig = {
+    apiKey: 'AIzaSyAHPi6SXtxZ5bDweoQBHagzQWTc1FCwbLE',
+    authDomain: 'fiery-inferno-4495.firebaseapp.com',
+    databaseURL: 'https://fiery-inferno-4495.firebaseio.com'
+  };
+
   var $s = simcir;
 
   var $simcir = $('#simcir-fb');
@@ -17,12 +25,38 @@ $(function() {
     lastData = getCircuitData();
   };
 
-  var dataRef = new Firebase('https://fiery-inferno-4495.firebaseio.com/');
-  if (location.hash.length > 2) {
-    dataRef.startAt(null, location.hash.substring(1) ).
-      once('child_added', function(snapshot) {
+  var showMessage = function(message) {
+    $('#simcir-fb-message').text(message);
+  };
+
+  // Resolved with the root reference after signing in anonymously.
+  var connected = new Promise(function(resolve) {
+    firebase.initializeApp(firebaseConfig);
+    resolve(firebase.auth().signInAnonymously().then(function() {
+      return firebase.database().ref();
+    }) );
+  });
+  connected.catch(function(error) {
+    console.error(error);
+    showMessage('Failed to connect to the storage.');
+  });
+
+  var id = location.hash.substring(1);
+  if (id.match(/^[^.#$\[\]\/]+$/) ) {
+    connected.then(function(dataRef) {
+      return dataRef.child(id).once('value');
+    }).then(function(snapshot) {
+      if (snapshot.exists() ) {
         setup(snapshot.val().circuit);
-      });
+      } else {
+        setup();
+        showMessage('Circuit not found.');
+      }
+    }).catch(function(error) {
+      console.error(error);
+      setup();
+      showMessage('Failed to load the circuit.');
+    });
   } else {
     setup();
   }
@@ -32,6 +66,7 @@ $(function() {
     if (!lastData || lastData == newData) {
       return;
     }
+    var prevData = lastData;
     lastData = newData;
     if (newData.length >= 4096) {
       $('#simcir-fb-message').text('Too large circuit.');
@@ -48,13 +83,21 @@ $(function() {
       return;
     }
     $('#simcir-fb-message').text('');
-    var ref = dataRef.push({timestamp: new Date().getTime(),
-      circuit: circuit});
-    ref.once('child_added', function(snapshot) {
-      location.href = '#' + ref.name();
-      $('#simcir-fb-message').text('Your circuit was successfully saved.' +
-          ' Please remember a url in the address bar.');
-    } );
+    connected.then(function(dataRef) {
+      var ref = dataRef.push();
+      return ref.set({
+        timestamp: firebase.database.ServerValue.TIMESTAMP,
+        circuit: circuit
+      }).then(function() {
+        location.href = '#' + ref.key;
+        showMessage('Your circuit was successfully saved.' +
+            ' Please remember a url in the address bar.');
+      });
+    }).catch(function(error) {
+      console.error(error);
+      lastData = prevData; // allow to retry
+      showMessage('Failed to save the circuit.');
+    });
   });
 
 });
