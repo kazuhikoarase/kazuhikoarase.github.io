@@ -4,9 +4,13 @@ $(function() {
   // Settings of the firebase project.
   // Copy apiKey and authDomain from "Project settings" in the firebase console.
   var firebaseConfig = {
-    apiKey: 'AIzaSyAHPi6SXtxZ5bDweoQBHagzQWTc1FCwbLE',
-    authDomain: 'fiery-inferno-4495.firebaseapp.com',
-    databaseURL: 'https://fiery-inferno-4495.firebaseio.com'
+    apiKey: "AIzaSyAHPi6SXtxZ5bDweoQBHagzQWTc1FCwbLE",
+    authDomain: "fiery-inferno-4495.firebaseapp.com",
+    databaseURL: "https://fiery-inferno-4495.firebaseio.com",
+    projectId: "fiery-inferno-4495",
+    storageBucket: "fiery-inferno-4495.firebasestorage.app",
+    messagingSenderId: "998727150543",
+    appId: "1:998727150543:web:7f3e83ba56cf9bb45640ba"
   };
 
   var $s = simcir;
